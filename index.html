@@ -894,9 +894,9 @@ canvas.donut { display: block; }
 <div class="ai-comment" id="invComment"><span class="ai-icon">💬</span><span>Calculando…</span></div>
 
 <!-- ══════════════════ PO ABIERTO POR PAÍS (EPINIUM) ══════════════════ -->
-<div class="section-eyebrow">PO abierto — (dato en vivo, 08-dic-2026) (vista 08 nov - 08 dic)</div>
+<div class="section-eyebrow">PO abierto — (dato en vivo, 08-dic-2026) <span id="poEyebrowView">(vista 08 nov - 08 dic)</span></div>
 <div class="card-desc" style="margin: -4px 0 12px;">
-  Complementa la tabla de arriba (valor ya recibido): esto es lo que está pedido y pendiente de recibir ahora mismo, por país. <strong>No varía con el selector de semana/rango de arriba, a propósito</strong> — "PO abierta" es un snapshot del momento, no una métrica de un periodo pasado (no existe "PO abierta durante la semana del 15 al 21 de julio", solo existe "lo que hay abierto ahora"). "Confirmado" sí lleva ventana (últimos 30 días hasta hoy). El "Valor estimado" es un cálculo propio (no una cifra de Amazon) a partir del coste medio por unidad.
+  Complementa la tabla de arriba (valor ya recibido): lo que está pedido y pendiente de recibir, por país. <strong>"Confirmado" sigue el selector de semana/rango de arriba</strong> (unidades confirmadas por Amazon en los días del rango elegido). <strong>"PO abierta", "Valor estimado" y "ASINs con PO abierta" no varían con el rango, a propósito</strong> — son un snapshot del momento (no existe "PO abierta durante la semana del 15 al 21 de julio", solo "lo que hay abierto ahora"). El "Valor estimado" es un cálculo propio (no una cifra de Amazon) a partir del coste medio por unidad.
 </div>
 <div class="card" style="margin-bottom:24px;">
   <div class="tbl-wrap">
@@ -907,19 +907,19 @@ canvas.donut { display: block; }
           <th class="r">PO abierta (u)</th>
           <th class="r">Valor estimado (€)</th>
           <th class="r">ASINs con PO abierta</th>
-          <th class="r">Confirmado (08 nov - 08 dic, u)</th>
+          <th class="r" id="poConfTh">Confirmado (08 nov - 08 dic, u)</th>
         </tr>
       </thead>
       <tbody>
-        <tr data-country="es" onclick="toggleCountryHighlight('es')"><td><span class="mkt-chip">🇪🇸 ES</span></td><td class="r">6.416</td><td class="r">~52.676 €</td><td class="r">19</td><td class="r">4.853</td></tr>
-        <tr data-country="fr" onclick="toggleCountryHighlight('fr')"><td><span class="mkt-chip">🇫🇷 FR</span></td><td class="r">396</td><td class="r">~4.125 €</td><td class="r">1</td><td class="r">191</td></tr>
-        <tr data-country="it" onclick="toggleCountryHighlight('it')"><td><span class="mkt-chip">🇮🇹 IT</span></td><td class="r">668</td><td class="r">~7.357 €</td><td class="r">33</td><td class="r">903</td></tr>
-        <tr data-country="de" onclick="toggleCountryHighlight('de')"><td><span class="mkt-chip">🇩🇪 DE</span></td><td class="r">160</td><td class="r">~1.865 €</td><td class="r">5</td><td class="r">121</td></tr>
-        <tr class="total-row"><td>Total</td><td class="r">7.640</td><td class="r">~66.023 €</td><td class="r">58</td><td class="r">6.068</td></tr>
+        <tr data-country="es" onclick="toggleCountryHighlight('es')"><td><span class="mkt-chip">🇪🇸 ES</span></td><td class="r">6.416</td><td class="r">~52.676 €</td><td class="r">19</td><td class="r" data-po-conf="es">4.853</td></tr>
+        <tr data-country="fr" onclick="toggleCountryHighlight('fr')"><td><span class="mkt-chip">🇫🇷 FR</span></td><td class="r">396</td><td class="r">~4.125 €</td><td class="r">1</td><td class="r" data-po-conf="fr">191</td></tr>
+        <tr data-country="it" onclick="toggleCountryHighlight('it')"><td><span class="mkt-chip">🇮🇹 IT</span></td><td class="r">668</td><td class="r">~7.357 €</td><td class="r">33</td><td class="r" data-po-conf="it">903</td></tr>
+        <tr data-country="de" onclick="toggleCountryHighlight('de')"><td><span class="mkt-chip">🇩🇪 DE</span></td><td class="r">160</td><td class="r">~1.865 €</td><td class="r">5</td><td class="r" data-po-conf="de">121</td></tr>
+        <tr class="total-row"><td>Total</td><td class="r">7.640</td><td class="r">~66.023 €</td><td class="r">58</td><td class="r" data-po-conf="total">6.068</td></tr>
       </tbody>
     </table>
   </div>
-  <div class="src-note">Snapshot 08-dic-2026 · ventana 08 nov - 08 dic para Confirmado/Valor estimado.</div>
+  <div class="src-note" id="poSrcNote">Snapshot 08-dic-2026 · ventana 08 nov - 08 dic para Confirmado/Valor estimado.</div>
 </div>
 
 <!-- ══════════════════ TOP PRODUCTOS ══════════════════ -->
@@ -4095,8 +4095,34 @@ function renderFrSku(idx) {
   renderFrSkuRow('frAsin2', week.asin2, staleNote);
 }
 
+/* ── PO "Confirmado" diario (Epinium sourcing_confirmed_units, group_by country, granularity daily).
+   Solo días con valor > 0. Histórico Epinium desde 2026-06-01. Lo regenera refresh_po_epinium.py. ── */
+const PO_CONF_DAILY = {"de":{"2026-06-01":99,"2026-06-08":50,"2026-06-15":250,"2026-06-22":122,"2026-06-29":123,"2026-07-03":1705,"2026-07-06":35,"2026-07-13":297,"2026-07-20":81,"2026-07-27":129,"2026-08-03":72,"2026-08-10":141,"2026-08-17":139,"2026-08-24":71,"2026-08-29":1069,"2026-08-31":404,"2026-09-07":346,"2026-09-14":70,"2026-09-17":107,"2026-09-21":143,"2026-09-28":50,"2026-10-01":682,"2026-10-12":238,"2026-10-19":209,"2026-10-26":90,"2026-12-02":63,"2026-12-03":58},"es":{"2026-06-01":267,"2026-06-03":48,"2026-06-08":82,"2026-06-10":192,"2026-06-15":100,"2026-06-22":251,"2026-06-24":221,"2026-06-29":117,"2026-07-01":112,"2026-07-03":215,"2026-07-06":202,"2026-07-08":142,"2026-07-13":4064,"2026-07-14":1598,"2026-07-15":168,"2026-07-20":90,"2026-07-22":326,"2026-07-27":259,"2026-07-29":476,"2026-08-01":532,"2026-08-03":356,"2026-08-05":239,"2026-08-10":88,"2026-08-12":1367,"2026-08-17":164,"2026-08-19":92,"2026-08-24":123,"2026-08-26":164,"2026-08-28":148,"2026-08-29":168,"2026-08-31":145,"2026-09-02":131,"2026-09-07":382,"2026-09-09":261,"2026-09-14":103,"2026-09-16":377,"2026-09-23":52,"2026-09-28":364,"2026-09-30":808,"2026-10-01":2534,"2026-10-05":90,"2026-10-07":305,"2026-10-12":989,"2026-10-14":984,"2026-10-19":919,"2026-10-21":349,"2026-10-26":301,"2026-10-28":245,"2026-11-02":86,"2026-11-16":55,"2026-12-03":4798},"fr":{"2026-06-01":354,"2026-06-08":168,"2026-06-15":78,"2026-06-22":269,"2026-06-29":539,"2026-07-03":934,"2026-07-06":82,"2026-07-11":22,"2026-07-13":347,"2026-07-14":52,"2026-07-20":222,"2026-07-27":267,"2026-08-03":778,"2026-08-10":90,"2026-08-17":263,"2026-08-24":192,"2026-08-29":336,"2026-08-31":260,"2026-09-07":277,"2026-09-14":140,"2026-09-17":100,"2026-09-28":435,"2026-10-01":1268,"2026-10-05":32,"2026-10-12":83,"2026-10-19":45,"2026-10-30":396,"2026-11-02":43,"2026-11-09":35,"2026-11-16":37,"2026-11-23":73,"2026-11-30":46},"it":{"2026-06-01":23,"2026-06-08":84,"2026-06-29":38,"2026-07-03":1929,"2026-07-06":71,"2026-07-11":28,"2026-07-13":390,"2026-07-20":46,"2026-07-27":40,"2026-08-03":169,"2026-08-10":907,"2026-08-17":490,"2026-08-24":153,"2026-08-31":145,"2026-09-07":164,"2026-09-14":370,"2026-09-21":1765,"2026-09-28":531,"2026-10-01":1102,"2026-10-05":1273,"2026-10-12":608,"2026-10-19":588,"2026-10-26":567,"2026-10-30":103,"2026-11-02":410,"2026-11-09":216,"2026-11-16":113,"2026-11-23":159,"2026-11-30":167,"2026-12-02":248}};
+const PO_CONF_FROM = "2026-06-01", PO_CONF_TO = "2026-12-09";
+function renderPoConfirmed(fromStr, toStr) {
+  const fmt = d => d.slice(8) + '/' + d.slice(5,7);
+  const lab = fmt(fromStr) + ' - ' + fmt(toStr) + '/' + toStr.slice(0,4);
+  const noData = toStr < PO_CONF_FROM;
+  const partial = !noData && fromStr < PO_CONF_FROM;
+  let total = 0;
+  ['es','fr','it','de'].forEach(c => {
+    const days = PO_CONF_DAILY[c] || {};
+    let sum = 0;
+    Object.keys(days).forEach(d => { if (d >= fromStr && d <= toStr) sum += days[d]; });
+    total += sum;
+    const el = document.querySelector('[data-po-conf="' + c + '"]');
+    if (el) el.textContent = noData ? '—' : sum.toLocaleString('es-ES');
+  });
+  const tel = document.querySelector('[data-po-conf="total"]');
+  if (tel) tel.textContent = noData ? '—' : total.toLocaleString('es-ES');
+  const th = document.getElementById('poConfTh'); if (th) th.textContent = 'Confirmado (' + lab + ', u)';
+  const ev = document.getElementById('poEyebrowView'); if (ev) ev.textContent = '(rango ' + lab + ')';
+  const sn = document.getElementById('poSrcNote');
+  if (sn) sn.textContent = (sn.textContent.match(/^Snapshot [^·]*/) || ['Snapshot'])[0].trim() + ' · "Confirmado" para el rango ' + lab + ' (fuente Epinium, datos hasta ' + PO_CONF_TO.split('-').reverse().join('/') + ')' + (noData ? ' · sin histórico Epinium antes del 01/06/2026.' : partial ? ' · el rango empieza antes del 01/06/2026 (inicio del histórico Epinium): cifra parcial.' : '.');
+}
 function refreshInventoryFromHistory(fromStr, toStr, periodLabel) {
   const indices = findMatchedIndicesIn(INV_HIST.es, fromStr, toStr);
+  safeSection("PO confirmado (rango)", () => renderPoConfirmed(fromStr, toStr));
   if (!indices.length) return;
   renderInventory(indices, periodLabel);
   renderPO(indices, periodLabel, fromStr, toStr);
@@ -4554,11 +4580,27 @@ const MONTHS_ES_SHORT = {'01':'Ene','02':'Feb','03':'Mar','04':'Abr','05':'May',
    calculado con la fecha real del navegador en cada carga — no una fecha fija.
    Si hoy es 6 jul, arranca en 01/07-06/07; si hoy es 10 jul, en 01/07-10/07;
    al llegar agosto, arranca de cero en 01/08-hasta el día que sea. */
+/* Último día con datos de ventas en los 4 mercados Vendor (el más antiguo de los 4 últimos días con
+   revenue > 0, para que el rango por defecto sea completo en todos). */
+function lastVendorDataDate() {
+  let min = null;
+  ['es','fr','it','de'].forEach(c => {
+    const a = DAILY_HIST[c] || [];
+    for (let i = a.length - 1; i >= 0; i--) {
+      if (a[i].revenue > 0) { if (min === null || a[i].date < min) min = a[i].date; break; }
+    }
+  });
+  return min;
+}
 function initDefaultRange() {
   const today = new Date();
-  const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  const last = lastVendorDataDate();
+  const endISO = (last && last < fmtISO(today)) ? last : fmtISO(today);
+  const end = new Date(endISO + 'T00:00:00');
+  const firstOfMonth = new Date(end.getFullYear(), end.getMonth(), 1);
+  if (last) { document.getElementById('dateFrom').max = last; document.getElementById('dateTo').max = last; }
   document.getElementById('dateFrom').value = fmtISO(firstOfMonth);
-  document.getElementById('dateTo').value = fmtISO(today);
+  document.getElementById('dateTo').value = endISO;
   onRangoChange();
 }
 
